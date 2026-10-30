@@ -1,6 +1,6 @@
 # MSBuildGraphHelper
 
-Small .NET 8 console tool that **evaluates** a Visual Studio solution with **Microsoft.Build.Graph.ProjectGraph** and returns JSON. It **does not compile** anything.
+Small .NET 10 console tool that **evaluates** a Visual Studio solution with **Microsoft.Build.Graph.ProjectGraph** and returns JSON. It **does not compile** anything.
 
 For every relevant project it reports:
 
@@ -118,7 +118,7 @@ Used by **`build_solution_project.ps1`**. Requires **`--project`** (closure root
 
 ## Prerequisites
 
-- **.NET 8 SDK** (to build this project)
+- **.NET 10 SDK** (to build this project; see `global.json`)
 - **Visual Studio 2022+** or **Build Tools** with **MSBuild**
 - For solutions that contain **C++** (`.vcxproj`), the **Desktop development with C++** workload so `VCTargetsPath` and C++ MSBuild imports resolve during graph evaluation
 
@@ -133,7 +133,7 @@ From this folder:
 #   .\bin\publish-aot\win-x64\MSBuildGraphHelper.exe
 ```
 
-Publishes a **framework-dependent**, **single-file** managed exe (not self-contained). Requires **.NET 8+** runtime on the machine (e.g. .NET 10). Native AOT is not supported for ProjectGraph + MSBuild.Locator.
+Publishes a **framework-dependent**, **single-file** managed exe (not self-contained). Requires the **.NET 10** runtime on the machine. Native AOT is not supported for ProjectGraph + MSBuild.Locator.
 
 Optional parameters on the build script: `-Configuration Release|Debug`, `-RuntimeIdentifier win-x64`.
 

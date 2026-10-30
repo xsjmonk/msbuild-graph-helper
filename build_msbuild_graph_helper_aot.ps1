@@ -7,7 +7,7 @@
     Publishes a framework-dependent, single-file managed executable for win-x64 into:
       .\bin\publish-aot\win-x64\MSBuildGraphHelper.exe
 
-    Requires a matching .NET runtime on the machine (project targets net8.0; .NET 8+ or .NET 10 is fine).
+    Requires the .NET 10 runtime on the machine (project targets net10.0).
 
     This script does not copy the executable to the repo pipesim folder. Use
     build_solution_project.ps1 (Ensure-GraphHelperExecutable) or copy manually.
@@ -25,16 +25,34 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+function Test-DotNet10SdkAvailable {
+    $sdkLines = & dotnet --list-sdks
+    foreach ($line in $sdkLines) {
+        if ($line -match '^\s*10\.') {
+            return $true
+        }
+    }
+    return $false
+}
+
 $projectDir = $PSScriptRoot
 $projectFile = Join-Path $projectDir 'MSBuildGraphHelper.csproj'
 $publishDir = Join-Path $projectDir "bin\publish-aot\$RuntimeIdentifier"
+
+if (-not (Test-DotNet10SdkAvailable)) {
+    Write-Error @"
+.NET 10 SDK not found. Install from https://dotnet.microsoft.com/download/dotnet/10.0
+Then verify: dotnet --list-sdks
+"@
+    exit 1
+}
 
 if (-not (Test-Path -LiteralPath $projectFile)) {
     Write-Error "Project not found: $projectFile"
     exit 1
 }
 
-Write-Host "Publishing framework-dependent single-file ($Configuration | $RuntimeIdentifier)..."
+Write-Host "Publishing framework-dependent single-file ($Configuration | $RuntimeIdentifier | net10.0)..."
 & dotnet publish $projectFile `
     -c $Configuration `
     -r $RuntimeIdentifier `
