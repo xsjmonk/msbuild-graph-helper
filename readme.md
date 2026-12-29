@@ -14,9 +14,10 @@ Typical uses: dependency-aware builds, **which project owns this `.cs` file?**, 
 | `--mode` | Default | `--project` | Output |
 |----------|---------|-------------|--------|
 | **`source-files`** | | Optional | **`SolutionSourceFilesDto`**: every (or one) buildable project with **`ProjectPath`** + **`SourceFilePaths`** |
-| **`closure`** | Yes | **Required** | **`SolutionGraphDto`**: dependency closure, **`BuildOrder`**, plus **`SourceFilePaths`** on each node |
+| **`closure`** | Yes | **Required** | **`SolutionGraphDto`**: dependency closure, **`BuildOrder`**, plus **`SourceFilePaths`**, **`TargetPath`** and **`BuildInputPaths`** on each node |
+| **`api-hash`** | | Not used | **`ApiHashReportDto`**: public-API hash per assembly (see [below](#public-api-hash---mode-api-hash)). No MSBuild needed |
 
-Shared arguments for both modes:
+Shared arguments for `source-files` and `closure`:
 
 | Argument | Required | Purpose |
 |----------|----------|---------|
@@ -116,6 +117,29 @@ Used by **`build_solution_project.ps1`**. Requires **`--project`** (closure root
 
 (`--mode closure` is optional because it is the default.)
 
+Each closure node also has:
+
+- **`TargetPath`**: the evaluated `$(TargetPath)` (the output file MSBuild writes).
+- **`BuildInputPaths`**: evaluated inputs for up-to-date checks: `Compile`, `ClCompile`, `ClInclude`, `ResourceCompile`, `CustomBuild`, `Midl`, `Content`, `EmbeddedResource`, `None`, `Resource`, `Page`, `ApplicationDefinition`, and reference `HintPath`s.
+
+## Public API hash: `--mode api-hash`
+
+Used by `build_solution_project.ps1` to decide whether a dependent must rebuild. It reads compiled assemblies only.
+
+```powershell
+.\MSBuildGraphHelper.exe `
+  --mode api-hash `
+  --assembly C:\path\bin\LibA.dll `
+  --assembly C:\path\bin\LibB.dll `
+  --output C:\temp\api-hash.json
+```
+
+- `--assembly` is required and repeatable.
+- The hash is SHA-256 over a sorted, canonical list of the surface: every type except private nested types, every method and field except private ones (signatures, parameter names, generic constraints, constants, property names). Internal members are included, so the check errs toward rebuilding dependents.
+- Method bodies and attributes are ignored, so a body-only edit keeps the same hash.
+- Output (`ApiHashReportDto`): `Results[]` with `Path`, `Hash` (hex, or `null`), and `Error` (set when the hash fails). Exit code is `0` even when one entry has an `Error`; read `Error` per entry.
+- Only managed (.NET) assemblies. A native or C++ DLL fails with `Error`; the script then treats that output as changed.
+
 ## Prerequisites
 
 - **.NET 10 SDK** (to build this project; see `global.json`)
@@ -177,13 +201,14 @@ If graph evaluation fails with missing `Microsoft.Cpp.Default.props`, install th
 
 ```text
 MSBuildGraphHelper.exe
-  [--mode closure|source-files]       (default: closure)
-  --solution   <path-to.sln>          (required)
+  [--mode closure|source-files|api-hash] (default: closure)
+  --solution   <path-to.sln>          (required for closure and source-files)
   [--project   <solution-display-name>] (required for closure; optional for source-files)
-  --msbuild    <path-to-MSBuild.exe>  (required)
+  --msbuild    <path-to-MSBuild.exe>  (required for closure and source-files)
   --vctargets  <path-to-VC-targets>   (required when solution contains C++)
   [--configuration Debug|Release]     (default: Debug)
   [--platform x64]                    (default: x64)
+  --assembly   <path-to.dll>          (required for api-hash; repeatable)
   [--output <path-to.json>]           (optional; UTF-8 file, else stdout)
 ```
 
@@ -240,5 +265,10 @@ Walk **`BuildOrder`** and invoke MSBuild on each node’s **`ProjectPath`**. Use
 | `SolutionSourceFileCatalog.cs` | `--mode source-files`: solution / project file lists |
 | `HelperRunner.cs` / `CliParser.cs` | Mode dispatch and CLI parsing |
 | `Models.cs` | DTO types for JSON |
-| `ProjectEvaluatedSourceFiles.cs` | Evaluated `Compile` / `ClCompile` / `ClInclude` → full paths |
+| `ProjectEvaluatedSourceFiles.cs` | Evaluated `Compile` / `ClCompile` / `ClInclude` → full paths; `BuildInputPaths` and `TargetPath` |
+| `ApiSurfaceHasher.cs` | `--mode api-hash`: public-surface SHA-256 from assembly metadata |
 | `build_msbuild_graph_helper_aot.ps1` | Publish framework-dependent single-file exe |
+
+## Publish note: SDK pin
+
+The repo `global.json` may pin an SDK patch (for example `10.0.204`) that is not installed. Then `build_msbuild_graph_helper_aot.ps1` fails with "A compatible .NET SDK was not found". Either install the pinned SDK, or publish from a folder outside the repo (no `global.json` in scope) with `dotnet publish` and the same flags as the script. Do not edit `global.json` just to publish.

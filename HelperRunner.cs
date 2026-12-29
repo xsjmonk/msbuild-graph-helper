@@ -7,6 +7,12 @@ public static class HelperRunner
 {
     public static object Run(CliOptions options)
     {
+        // api-hash reads assemblies only: no MSBuild registration needed.
+        if (options.Mode == HelperRunMode.ApiHash)
+        {
+            return ApiSurfaceHasher.HashAll(options.AssemblyPaths);
+        }
+
         MsBuildHost.RegisterFromMsBuildExe(options.MSBuildPath);
 
         return options.Mode switch

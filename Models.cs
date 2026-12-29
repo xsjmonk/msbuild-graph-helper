@@ -14,6 +14,28 @@ public sealed class GraphNodeDto
     public bool BuildEnabled { get; set; }
     public int TopologicalIndex { get; set; }
     public List<string> SourceFilePaths { get; set; } = new();
+
+    /// <summary>Evaluated $(TargetPath): the primary output (dll, exe, or lib). Empty if unknown.</summary>
+    public string TargetPath { get; set; } = "";
+
+    /// <summary>
+    /// Every evaluated build input that can change the output (sources, resources, content, none items,
+    /// Reference HintPath files). Used by build_solution_project.ps1 for up-to-date checks.
+    /// </summary>
+    public List<string> BuildInputPaths { get; set; } = new();
+}
+
+/// <summary>One assembly's public-surface hash (--mode api-hash).</summary>
+public sealed class ApiHashResultDto
+{
+    public string Path { get; set; } = "";
+    public string? Hash { get; set; }
+    public string? Error { get; set; }
+}
+
+public sealed class ApiHashReportDto
+{
+    public List<ApiHashResultDto> Results { get; set; } = new();
 }
 
 public sealed class ExcludedProjectDto

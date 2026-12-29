@@ -197,6 +197,8 @@ public static class GraphExtractor
             }
 
             dto.SourceFilePaths = ProjectEvaluatedSourceFiles.Collect(graphNode, dto.ProjectType);
+            dto.BuildInputPaths = ProjectEvaluatedSourceFiles.CollectBuildInputs(graphNode);
+            dto.TargetPath = ProjectEvaluatedSourceFiles.CollectTargetPath(graphNode);
         }
 
         var graphNodeByProjectPath = graph.ProjectNodes

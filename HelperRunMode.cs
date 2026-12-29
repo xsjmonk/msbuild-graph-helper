@@ -3,5 +3,6 @@ namespace MSBuildGraphHelper;
 public enum HelperRunMode
 {
     Closure,
-    SourceFiles
+    SourceFiles,
+    ApiHash
 }

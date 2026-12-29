@@ -35,9 +35,22 @@ public static class CliParser
                 case "--vctargets":
                     options.VCTargetsPath = RequireValue(args, ref i);
                     break;
+                case "--assembly":
+                    options.AssemblyPaths.Add(RequireValue(args, ref i));
+                    break;
                 default:
                     throw new InvalidOperationException($"Unknown argument: {args[i]}");
             }
+        }
+
+        if (options.Mode == HelperRunMode.ApiHash)
+        {
+            if (options.AssemblyPaths.Count == 0)
+            {
+                throw new InvalidOperationException("--assembly is required (one or more times) for --mode api-hash.");
+            }
+
+            return options;
         }
 
         if (string.IsNullOrWhiteSpace(options.SolutionPath))
@@ -69,7 +82,8 @@ public static class CliParser
         {
             "closure" => HelperRunMode.Closure,
             "source-files" => HelperRunMode.SourceFiles,
-            _ => throw new InvalidOperationException($"Unknown --mode '{value}'. Use 'closure' or 'source-files'.")
+            "api-hash" => HelperRunMode.ApiHash,
+            _ => throw new InvalidOperationException($"Unknown --mode '{value}'. Use 'closure', 'source-files' or 'api-hash'.")
         };
     }
 

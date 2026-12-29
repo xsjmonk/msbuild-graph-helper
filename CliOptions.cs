@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace MSBuildGraphHelper;
 
 public sealed class CliOptions
@@ -10,4 +12,7 @@ public sealed class CliOptions
     public string MSBuildPath { get; set; } = "";
     public string VCTargetsPath { get; set; } = "";
     public string? OutputPath { get; set; }
+
+    /// <summary>Assembly paths for --mode api-hash (repeatable --assembly).</summary>
+    public List<string> AssemblyPaths { get; set; } = new();
 }
